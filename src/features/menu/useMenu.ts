@@ -9,6 +9,9 @@ export type Product = {
   description: string | null
   price: number
   is_active: boolean
+  track_stock: boolean
+  stock: number
+  low_stock: number
 }
 export type Variant = { id: string; product_id: string; name: string; price: number }
 
@@ -34,7 +37,7 @@ export function useProducts(tenantId: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('products')
-        .select('id, category_id, name, description, price, is_active')
+        .select('id, category_id, name, description, price, is_active, track_stock, stock, low_stock')
         .eq('tenant_id', tenantId)
         .order('name')
       if (error) throw error

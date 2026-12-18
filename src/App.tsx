@@ -8,6 +8,7 @@ import DashboardPage from './features/dashboard/DashboardPage'
 import MenuPage from './features/menu/MenuPage'
 import PosPage from './features/pos/PosPage'
 import OrdersPage from './features/orders/OrdersPage'
+import InventoryPage from './features/inventory/InventoryPage'
 import { supabase } from './lib/supabase'
 
 const Splash = () => (
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="menu" element={<MenuPage />} />
         <Route path="kasir" element={<PosPage />} />
         <Route path="pesanan" element={<OrdersPage />} />
+        <Route path="inventori" element={<InventoryPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

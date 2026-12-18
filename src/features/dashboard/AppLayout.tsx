@@ -17,8 +17,9 @@ const links = [
   { to: '/kasir', label: 'Kasir', icon: ShoppingCart, end: false, roles: ['owner', 'manager', 'cashier'] },
   { to: '/pesanan', label: 'Pesanan', icon: ReceiptText, end: false, roles: allRoles },
   { to: '/menu', label: 'Menu', icon: UtensilsCrossed, end: false, roles: allRoles },
+  { to: '/inventori', label: 'Inventori', icon: Boxes, end: false, roles: ['owner', 'manager'] },
 ]
-const soon = [{ label: 'Inventori', icon: Boxes }]
+const soon: { label: string; icon: typeof Boxes }[] = []
 
 export default function AppLayout({ membership }: { membership: Membership }) {
   return (

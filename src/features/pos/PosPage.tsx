@@ -101,7 +101,13 @@ export default function PosPage() {
     )
   }
 
+  // Jumlah produk ini yang sudah ada di keranjang (semua varian)
+  const inCart = (productId: string) =>
+    cart.filter((l) => l.product_id === productId).reduce((s, l) => s + l.qty, 0)
+  const soldOut = (p: Product) => p.track_stock && inCart(p.id) >= p.stock
+
   function onProductClick(p: Product) {
+    if (soldOut(p)) return
     if (variantsOf(p.id).length === 0) addLine(p)
     else setPicking(p)
   }
@@ -132,6 +138,8 @@ export default function PosPage() {
     setReceived('')
     setTableLabel('')
     qc.invalidateQueries({ queryKey: ['orders'] })
+    qc.invalidateQueries({ queryKey: ['products'] })
+    qc.invalidateQueries({ queryKey: ['ingredients'] })
   }
 
   return (
@@ -180,11 +188,14 @@ export default function PosPage() {
             {shown.map((p) => {
               const pv = variantsOf(p.id)
               const lowest = pv.length ? Math.min(...pv.map((v) => v.price)) : p.price
+              const out = soldOut(p)
+              const left = p.stock - inCart(p.id)
               return (
                 <button
                   key={p.id}
                   onClick={() => onProductClick(p)}
-                  className="rounded-xl bg-white p-4 text-left ring-1 ring-pink-baby-200 transition hover:ring-burgundy-600"
+                  disabled={out}
+                  className="rounded-xl bg-white p-4 text-left ring-1 ring-pink-baby-200 transition hover:ring-burgundy-600 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:ring-pink-baby-200"
                 >
                   <p className="font-medium">{p.name}</p>
                   <p className="mt-1 text-sm text-burgundy-700">
@@ -193,6 +204,15 @@ export default function PosPage() {
                   {pv.length > 0 && (
                     <p className="mt-1 text-xs text-ink-900/50">
                       {pv.map((v) => v.name).join(' / ')}
+                    </p>
+                  )}
+                  {p.track_stock && (
+                    <p
+                      className={`mt-1 text-xs ${
+                        out ? 'font-medium text-red-700' : left <= p.low_stock ? 'font-medium text-amber-700' : 'text-ink-900/50'
+                      }`}
+                    >
+                      {out ? 'Stok habis' : `Sisa ${left}`}
                     </p>
                   )}
                 </button>
