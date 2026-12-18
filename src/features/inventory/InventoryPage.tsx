@@ -29,8 +29,8 @@ const reasonLabel = {
   adjust: 'Hitung ulang',
 } as const
 
-// Tahap 1: hanya bahan baku + resep. Ubah ke true untuk mengaktifkan stok produk jadi.
-const SHOW_PRODUCT_STOCK = false
+// Stok produk jadi (tahap 2) aktif.
+const SHOW_PRODUCT_STOCK = true
 
 type Tab = 'bahan' | 'produk' | 'resep' | 'riwayat'
 const tabs: { id: Tab; label: string }[] = [
