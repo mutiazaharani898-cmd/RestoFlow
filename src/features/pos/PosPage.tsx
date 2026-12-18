@@ -1,0 +1,386 @@
+import { useMemo, useState } from 'react'
+import { useOutletContext } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import { CheckCircle2, Minus, Plus, Search, Trash2, X } from 'lucide-react'
+import { supabase } from '../../lib/supabase'
+import type { Membership } from '../auth/useMembership'
+import { rupiah } from '../../lib/format'
+import {
+  useCategories,
+  useProducts,
+  useVariants,
+  type Product,
+  type Variant,
+} from '../menu/useMenu'
+
+type Line = {
+  key: string
+  product_id: string
+  variant_id: string | null
+  name: string
+  price: number
+  qty: number
+}
+type Method = 'cash' | 'qris' | 'transfer'
+type OrderType = 'dine_in' | 'takeaway'
+
+const methods: { id: Method; label: string }[] = [
+  { id: 'cash', label: 'Tunai' },
+  { id: 'qris', label: 'QRIS' },
+  { id: 'transfer', label: 'Transfer' },
+]
+
+const input =
+  'w-full rounded-lg border border-pink-baby-200 bg-white px-3 py-2 text-sm outline-none focus:border-burgundy-600'
+
+export default function PosPage() {
+  const membership = useOutletContext<Membership>()
+  const qc = useQueryClient()
+  const { data: categories = [] } = useCategories(membership.tenant_id)
+  const { data: products = [], isLoading } = useProducts(membership.tenant_id)
+  const { data: variants = [] } = useVariants(membership.tenant_id)
+
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState('all')
+  const [cart, setCart] = useState<Line[]>([])
+  const [picking, setPicking] = useState<Product | null>(null)
+  const [orderType, setOrderType] = useState<OrderType>('dine_in')
+  const [tableLabel, setTableLabel] = useState('')
+  const [method, setMethod] = useState<Method>('cash')
+  const [received, setReceived] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState<{ order_no: number; change: number } | null>(null)
+
+  const variantsOf = (productId: string) => variants.filter((v) => v.product_id === productId)
+
+  const shown = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return products.filter(
+      (p) =>
+        p.is_active &&
+        (selected === 'all' || p.category_id === selected) &&
+        p.name.toLowerCase().includes(q),
+    )
+  }, [products, selected, search])
+
+  const total = cart.reduce((sum, l) => sum + l.price * l.qty, 0)
+  const receivedNum = Number(received) || 0
+  const change = receivedNum - total
+  const canPay = cart.length > 0 && !busy && (method !== 'cash' || receivedNum >= total)
+
+  function addLine(p: Product, v?: Variant) {
+    const key = `${p.id}:${v?.id ?? ''}`
+    setDone(null)
+    setCart((prev) => {
+      const i = prev.findIndex((l) => l.key === key)
+      if (i >= 0) {
+        return prev.map((l, idx) => (idx === i ? { ...l, qty: Math.min(l.qty + 1, 99) } : l))
+      }
+      return [
+        ...prev,
+        {
+          key,
+          product_id: p.id,
+          variant_id: v?.id ?? null,
+          name: v ? `${p.name} (${v.name})` : p.name,
+          price: v ? v.price : p.price,
+          qty: 1,
+        },
+      ]
+    })
+  }
+
+  function changeQty(key: string, delta: number) {
+    setCart((prev) =>
+      prev.flatMap((l) => {
+        if (l.key !== key) return [l]
+        const qty = l.qty + delta
+        return qty <= 0 ? [] : [{ ...l, qty: Math.min(qty, 99) }]
+      }),
+    )
+  }
+
+  function onProductClick(p: Product) {
+    if (variantsOf(p.id).length === 0) addLine(p)
+    else setPicking(p)
+  }
+
+  async function pay() {
+    setBusy(true)
+    setError('')
+    const { data, error: err } = await supabase.rpc('create_order', {
+      p_tenant_id: membership.tenant_id,
+      p_items: cart.map((l) => ({
+        product_id: l.product_id,
+        variant_id: l.variant_id,
+        qty: l.qty,
+      })),
+      p_order_type: orderType,
+      p_table_label: orderType === 'dine_in' ? tableLabel : '',
+      p_payment_method: method,
+      p_received: method === 'cash' ? receivedNum : null,
+    })
+    setBusy(false)
+    if (err) {
+      setError(err.message)
+      return
+    }
+    const res = data as { order_no: number; total: number }
+    setDone({ order_no: res.order_no, change: method === 'cash' ? receivedNum - res.total : 0 })
+    setCart([])
+    setReceived('')
+    setTableLabel('')
+    qc.invalidateQueries({ queryKey: ['orders'] })
+  }
+
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold">Kasir</h1>
+      <p className="mb-6 text-sm text-ink-900/60">Pilih produk, isi keranjang, lalu bayar.</p>
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <section>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <div className="relative min-w-52 flex-1">
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-900/40"
+              />
+              <input
+                className={`${input} pl-9`}
+                placeholder="Cari produk"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </div>
+            {[{ id: 'all', name: 'Semua' }, ...categories].map((c) => (
+              <button
+                key={c.id}
+                onClick={() => setSelected(c.id)}
+                className={`rounded-full px-3 py-1.5 text-sm ${
+                  selected === c.id
+                    ? 'bg-burgundy-700 text-white'
+                    : 'bg-white text-burgundy-700 ring-1 ring-pink-baby-200 hover:bg-pink-baby-200'
+                }`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+
+          {isLoading && <p className="text-sm text-ink-900/60">Memuat...</p>}
+          {!isLoading && shown.length === 0 && (
+            <p className="rounded-xl bg-white p-6 text-center text-sm text-ink-900/60 ring-1 ring-pink-baby-200">
+              Tidak ada produk aktif. Tambahkan produk di halaman Menu.
+            </p>
+          )}
+
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            {shown.map((p) => {
+              const pv = variantsOf(p.id)
+              const lowest = pv.length ? Math.min(...pv.map((v) => v.price)) : p.price
+              return (
+                <button
+                  key={p.id}
+                  onClick={() => onProductClick(p)}
+                  className="rounded-xl bg-white p-4 text-left ring-1 ring-pink-baby-200 transition hover:ring-burgundy-600"
+                >
+                  <p className="font-medium">{p.name}</p>
+                  <p className="mt-1 text-sm text-burgundy-700">
+                    {pv.length ? `Mulai ${rupiah(lowest)}` : rupiah(p.price)}
+                  </p>
+                  {pv.length > 0 && (
+                    <p className="mt-1 text-xs text-ink-900/50">
+                      {pv.map((v) => v.name).join(' / ')}
+                    </p>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
+        <aside className="h-fit space-y-4 rounded-xl bg-white p-4 ring-1 ring-pink-baby-200 xl:sticky xl:top-8">
+          <h2 className="text-sm font-semibold text-burgundy-700">Keranjang</h2>
+
+          {done && (
+            <div className="flex items-start gap-2 rounded-lg bg-green-50 p-3 text-sm text-green-800">
+              <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+              <div>
+                <p className="font-medium">Pesanan #{done.order_no} berhasil dibuat</p>
+                {done.change > 0 && <p>Kembalian: {rupiah(done.change)}</p>}
+              </div>
+            </div>
+          )}
+
+          {cart.length === 0 ? (
+            <p className="py-6 text-center text-sm text-ink-900/50">Keranjang masih kosong.</p>
+          ) : (
+            <ul className="space-y-2">
+              {cart.map((l) => (
+                <li key={l.key} className="rounded-lg bg-pink-baby-50 p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-medium">{l.name}</p>
+                    <button
+                      aria-label="Hapus dari keranjang"
+                      className="text-burgundy-700/70 hover:text-burgundy-700"
+                      onClick={() => changeQty(l.key, -l.qty)}
+                    >
+                      <Trash2 size={15} strokeWidth={1.75} />
+                    </button>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <button
+                        aria-label="Kurangi"
+                        className="grid h-7 w-7 place-items-center rounded-full bg-white ring-1 ring-pink-baby-200"
+                        onClick={() => changeQty(l.key, -1)}
+                      >
+                        <Minus size={14} />
+                      </button>
+                      <span className="w-6 text-center text-sm">{l.qty}</span>
+                      <button
+                        aria-label="Tambah"
+                        className="grid h-7 w-7 place-items-center rounded-full bg-white ring-1 ring-pink-baby-200"
+                        onClick={() => changeQty(l.key, 1)}
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
+                    <p className="text-sm">{rupiah(l.price * l.qty)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                { id: 'dine_in', label: 'Makan di tempat' },
+                { id: 'takeaway', label: 'Bawa pulang' },
+              ] as { id: OrderType; label: string }[]
+            ).map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setOrderType(t.id)}
+                className={`rounded-lg px-3 py-2 text-sm ${
+                  orderType === t.id
+                    ? 'bg-burgundy-700 text-white'
+                    : 'bg-white text-burgundy-700 ring-1 ring-pink-baby-200'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          {orderType === 'dine_in' && (
+            <input
+              className={input}
+              placeholder="Nomor meja, cth 5"
+              value={tableLabel}
+              onChange={(e) => setTableLabel(e.target.value)}
+            />
+          )}
+
+          <div className="grid grid-cols-3 gap-2">
+            {methods.map((m) => (
+              <button
+                key={m.id}
+                onClick={() => setMethod(m.id)}
+                className={`rounded-lg px-3 py-2 text-sm ${
+                  method === m.id
+                    ? 'bg-burgundy-700 text-white'
+                    : 'bg-white text-burgundy-700 ring-1 ring-pink-baby-200'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {method === 'cash' && (
+            <div className="space-y-2">
+              <input
+                type="number"
+                min={0}
+                className={input}
+                placeholder="Uang diterima"
+                value={received}
+                onChange={(e) => setReceived(e.target.value)}
+              />
+              <div className="flex flex-wrap gap-2">
+                {[total, 50000, 100000]
+                  .filter((n) => n > 0)
+                  .map((n, i) => (
+                    <button
+                      key={`${n}-${i}`}
+                      className="rounded-full border border-pink-baby-200 px-3 py-1 text-xs text-burgundy-700 hover:bg-pink-baby-200"
+                      onClick={() => setReceived(String(n))}
+                    >
+                      {i === 0 ? 'Uang pas' : rupiah(n)}
+                    </button>
+                  ))}
+              </div>
+              {received !== '' && (
+                <p className={`text-sm ${change < 0 ? 'text-red-600' : 'text-ink-900/70'}`}>
+                  {change < 0 ? `Kurang ${rupiah(-change)}` : `Kembalian ${rupiah(change)}`}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between border-t border-pink-baby-200 pt-3">
+            <span className="text-sm text-ink-900/70">Total</span>
+            <span className="text-xl font-semibold text-burgundy-700">{rupiah(total)}</span>
+          </div>
+
+          {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+
+          <button
+            disabled={!canPay}
+            onClick={pay}
+            className="w-full rounded-lg bg-burgundy-700 py-3 font-medium text-white hover:bg-burgundy-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {busy ? 'Memproses...' : 'Bayar'}
+          </button>
+        </aside>
+      </div>
+
+      {picking && (
+        <div
+          className="fixed inset-0 z-10 grid place-items-center bg-black/40 px-4"
+          onClick={() => setPicking(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl bg-white p-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-semibold">{picking.name}</h3>
+              <button aria-label="Tutup" onClick={() => setPicking(null)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="space-y-2">
+              {variantsOf(picking.id).map((v) => (
+                <button
+                  key={v.id}
+                  className="flex w-full items-center justify-between rounded-lg bg-pink-baby-50 px-4 py-3 text-left hover:bg-pink-baby-200"
+                  onClick={() => {
+                    addLine(picking, v)
+                    setPicking(null)
+                  }}
+                >
+                  <span className="font-medium">{v.name}</span>
+                  <span className="text-burgundy-700">{rupiah(v.price)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

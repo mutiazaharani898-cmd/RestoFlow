@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+@theme {
+  --color-burgundy-600: #800020;
+  --color-burgundy-700: #6d1a36;
+  --color-pink-baby-50: #fdf0f5;
+  --color-pink-baby-200: #f8c8dc;
+  --color-ink-900: #1f1217;
+}
+
+body {
+  @apply bg-pink-baby-50 text-ink-900 antialiased;
+}

@@ -1,16 +1,55 @@
-import { useEffect } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { useAuth } from './features/auth/AuthContext'
+import { useMembership } from './features/auth/useMembership'
+import LoginPage from './features/auth/LoginPage'
+import OnboardingPage from './features/auth/OnboardingPage'
+import AppLayout from './features/dashboard/AppLayout'
+import DashboardPage from './features/dashboard/DashboardPage'
+import MenuPage from './features/menu/MenuPage'
+import PosPage from './features/pos/PosPage'
+import OrdersPage from './features/orders/OrdersPage'
 import { supabase } from './lib/supabase'
 
+const Splash = () => (
+  <div className="grid min-h-screen place-items-center text-burgundy-700">Memuat...</div>
+)
+
 export default function App() {
-  useEffect(() => {
-    supabase.auth.getSession().then((r) => {
-      console.log('Hasil koneksi Supabase:', r)
-    })
-  }, [])
+  const { session, loading } = useAuth()
+  const { data: membership, isLoading, error } = useMembership(session?.user.id)
+
+  if (loading) return <Splash />
+  if (!session) return <LoginPage />
+  if (isLoading) return <Splash />
+
+  if (error) {
+    return (
+      <div className="grid min-h-screen place-items-center px-4">
+        <div className="max-w-md rounded-xl bg-white p-6 ring-1 ring-pink-baby-200">
+          <h1 className="mb-2 font-semibold text-burgundy-700">Gagal memuat data bisnis</h1>
+          <p className="mb-4 break-words text-sm text-red-700">{error.message}</p>
+          <button
+            onClick={() => supabase.auth.signOut()}
+            className="rounded-lg bg-burgundy-700 px-4 py-2 text-sm font-medium text-white hover:bg-burgundy-600"
+          >
+            Keluar
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!membership) return <OnboardingPage />
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white">
-      <h1 className="text-2xl font-bold">RestoFlow — Tes Koneksi Supabase</h1>
-    </div>
+    <Routes>
+      <Route element={<AppLayout membership={membership} />}>
+        <Route index element={<DashboardPage />} />
+        <Route path="menu" element={<MenuPage />} />
+        <Route path="kasir" element={<PosPage />} />
+        <Route path="pesanan" element={<OrdersPage />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
   )
 }
