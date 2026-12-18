@@ -13,6 +13,7 @@ create table if not exists orders (
   total integer not null default 0 check (total >= 0),
   created_by uuid default auth.uid(),
   created_at timestamptz not null default now(),
+
   unique (tenant_id, order_no)
 );
 
