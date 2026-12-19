@@ -1,6 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 
+export type CashMovement = {
+  id: string
+  kind: 'in' | 'out'
+  amount: number
+  reason: string
+  created_at: string
+}
+
 export type CurrentShift = {
   id: string
   opened_at: string
@@ -9,7 +17,10 @@ export type CurrentShift = {
   qris_sales: number
   transfer_sales: number
   order_count: number
+  cash_in: number
+  cash_out: number
   expected_cash: number
+  movements: CashMovement[]
 }
 
 export type ClosedShift = {
@@ -21,6 +32,8 @@ export type ClosedShift = {
   qris_sales: number
   transfer_sales: number
   order_count: number
+  cash_in: number
+  cash_out: number
   expected_cash: number
   counted_cash: number
   difference: number
@@ -38,7 +51,10 @@ export function useCurrentShift(tenantId: string, enabled = true) {
     queryFn: async () => {
       const { data, error } = await supabase.rpc('current_shift', { p_tenant_id: tenantId })
       if (error) throw new Error(error.message)
-      return (data ?? null) as CurrentShift | null
+      if (!data) return null
+      // Tetap aman bila cash.sql belum dijalankan (kolom kas belum ada).
+      const d = data as Partial<CurrentShift> & CurrentShift
+      return { ...d, cash_in: d.cash_in ?? 0, cash_out: d.cash_out ?? 0, movements: d.movements ?? [] }
     },
   })
 }
@@ -60,3 +76,6 @@ export const fmtDateTime = (iso: string) =>
   new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(
     new Date(iso),
   )
+
+export const fmtTime = (iso: string) =>
+  new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))

@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { CheckCircle2, Wallet } from 'lucide-react'
+import { ArrowDownCircle, ArrowUpCircle, CheckCircle2, Trash2, Wallet } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { rupiah } from '../../lib/format'
 import type { Membership } from '../auth/useMembership'
-import { fmtDateTime, useCurrentShift, useShiftHistory, type ClosedShift } from './useShift'
+import { fmtDateTime, fmtTime, useCurrentShift, useShiftHistory, type ClosedShift } from './useShift'
 
 const input =
   'w-full rounded-lg border border-pink-baby-200 bg-white px-3 py-2 text-sm outline-none focus:border-burgundy-600'
@@ -45,6 +45,12 @@ export default function ShiftPage() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [closed, setClosed] = useState<ClosedShift | null>(null)
+  const [kind, setKind] = useState<'in' | 'out'>('out')
+  const [kasAmount, setKasAmount] = useState('')
+  const [kasReason, setKasReason] = useState('')
+  const [kasBusy, setKasBusy] = useState(false)
+  const [kasError, setKasError] = useState('')
+  const canDelete = canSeeHistory
 
   function refresh() {
     qc.invalidateQueries({ queryKey: ['shift', tenantId] })
@@ -94,6 +100,31 @@ export default function ShiftPage() {
     refresh()
   }
 
+  async function addCash(e: FormEvent) {
+    e.preventDefault()
+    setKasBusy(true)
+    setKasError('')
+    const { error: err } = await supabase.rpc('add_cash_movement', {
+      p_tenant_id: tenantId,
+      p_kind: kind,
+      p_amount: toNum(kasAmount),
+      p_reason: kasReason.trim(),
+    })
+    setKasBusy(false)
+    if (err) return setKasError(err.message)
+    setKasAmount('')
+    setKasReason('')
+    refresh()
+  }
+
+  async function removeCash(id: string) {
+    if (!window.confirm('Hapus catatan kas ini?')) return
+    setKasError('')
+    const { error: err } = await supabase.rpc('delete_cash_movement', { p_tenant_id: tenantId, p_id: id })
+    if (err) return setKasError(err.message)
+    refresh()
+  }
+
   const countedNum = toNum(counted)
 
   return (
@@ -117,6 +148,8 @@ export default function ShiftPage() {
           </h2>
           <Row label="Modal awal" value={rupiah(closed.opening_cash)} />
           <Row label="Penjualan tunai" value={rupiah(closed.cash_sales)} />
+          <Row label="Kas masuk" value={rupiah(closed.cash_in)} />
+          <Row label="Kas keluar" value={rupiah(closed.cash_out)} />
           <Row label="Uang seharusnya di laci" value={rupiah(closed.expected_cash)} strong />
           <Row label="Uang yang dihitung" value={rupiah(closed.counted_cash)} strong />
           <div className="mt-2 border-t border-pink-baby-200 pt-2 text-sm">
@@ -168,6 +201,8 @@ export default function ShiftPage() {
             </div>
             <Row label="Modal awal" value={rupiah(shift.opening_cash)} />
             <Row label="Penjualan tunai" value={rupiah(shift.cash_sales)} />
+            <Row label="Kas masuk" value={rupiah(shift.cash_in)} />
+            <Row label="Kas keluar" value={rupiah(shift.cash_out)} />
             <Row label="Penjualan QRIS" value={rupiah(shift.qris_sales)} />
             <Row label="Penjualan transfer" value={rupiah(shift.transfer_sales)} />
             <Row label="Jumlah transaksi" value={String(shift.order_count)} />
@@ -175,9 +210,101 @@ export default function ShiftPage() {
               <Row label="Uang seharusnya di laci" value={rupiah(shift.expected_cash)} strong />
             </div>
             <p className="mt-1 text-xs text-ink-900/50">
-              Uang di laci = modal awal + penjualan tunai. QRIS dan transfer tidak masuk laci. Pesanan yang
+              Uang di laci = modal awal + penjualan tunai + kas masuk − kas keluar. QRIS dan transfer tidak masuk laci. Pesanan yang
               dibatalkan tidak dihitung.
             </p>
+          </section>
+
+          <section className={`${card} mb-6`} aria-label="Kas masuk dan keluar">
+            <h2 className="mb-3 font-semibold">Kas masuk dan keluar</h2>
+            <form onSubmit={addCash} className="space-y-3" aria-label="Catat kas">
+              <div className="flex gap-2" role="group" aria-label="Jenis kas">
+                {(
+                  [
+                    ['out', 'Kas keluar', ArrowUpCircle],
+                    ['in', 'Kas masuk', ArrowDownCircle],
+                  ] as const
+                ).map(([k, label, Icon]) => (
+                  <button
+                    type="button"
+                    key={k}
+                    aria-pressed={kind === k}
+                    onClick={() => setKind(k)}
+                    className={`flex flex-1 items-center justify-center gap-2 rounded-lg py-2 text-sm ${
+                      kind === k ? 'bg-burgundy-700 text-white' : 'bg-white text-burgundy-700 ring-1 ring-pink-baby-200'
+                    }`}
+                  >
+                    <Icon size={16} /> {label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid gap-2 sm:grid-cols-[160px_1fr]">
+                <input
+                  className={input}
+                  inputMode="numeric"
+                  aria-label="Jumlah kas"
+                  placeholder="Jumlah"
+                  value={kasAmount}
+                  onChange={(e) => setKasAmount(e.target.value)}
+                />
+                <input
+                  className={input}
+                  aria-label="Alasan kas"
+                  maxLength={100}
+                  placeholder={kind === 'out' ? 'Contoh: beli es batu' : 'Contoh: tambah uang receh'}
+                  value={kasReason}
+                  onChange={(e) => setKasReason(e.target.value)}
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(kind === 'out'
+                  ? ['Beli bahan', 'Setor ke pemilik', 'Ongkir']
+                  : ['Tambah uang receh', 'Modal tambahan']
+                ).map((r) => (
+                  <button
+                    type="button"
+                    key={r}
+                    onClick={() => setKasReason(r)}
+                    className="rounded-full px-3 py-1 text-xs text-burgundy-700 ring-1 ring-pink-baby-200 hover:bg-pink-baby-200"
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+              {toNum(kasAmount) > 0 && <p className="text-sm text-ink-900/60">{rupiah(toNum(kasAmount))}</p>}
+              {kasError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{kasError}</p>}
+              <button
+                disabled={kasBusy || toNum(kasAmount) <= 0 || kasReason.trim() === ''}
+                className="rounded-lg bg-burgundy-700 px-4 py-2 text-sm font-medium text-white hover:bg-burgundy-600 disabled:opacity-50"
+              >
+                {kasBusy ? 'Menyimpan...' : 'Simpan catatan'}
+              </button>
+            </form>
+
+            {shift.movements.length > 0 && (
+              <ul className="mt-4 divide-y divide-pink-baby-200 border-t border-pink-baby-200" aria-label="Catatan kas shift ini">
+                {shift.movements.map((m) => (
+                  <li key={m.id} className="flex items-center gap-3 py-2 text-sm">
+                    <span className="w-12 shrink-0 text-xs text-ink-900/50">{fmtTime(m.created_at)}</span>
+                    <span className="flex-1">{m.reason}</span>
+                    <span className={m.kind === 'in' ? 'font-medium text-green-800' : 'font-medium text-red-700'}>
+                      {m.kind === 'in' ? '+' : '−'}
+                      {rupiah(m.amount)}
+                    </span>
+                    {canDelete && (
+                      <button
+                        type="button"
+                        aria-label={`Hapus catatan ${m.reason}`}
+                        onClick={() => removeCash(m.id)}
+                        className="p-1 text-ink-900/40 hover:text-red-700"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <form onSubmit={close} className={`${card} space-y-3`} aria-label="Tutup shift">
