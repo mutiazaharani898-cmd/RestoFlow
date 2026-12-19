@@ -5,6 +5,7 @@ import { CheckCircle2, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { Membership } from '../auth/useMembership'
 import { rupiah } from '../../lib/format'
+import { computeCharges, pct, type DiscountType } from '../../lib/charges'
 import {
   useCategories,
   useProducts,
@@ -48,6 +49,8 @@ export default function PosPage() {
   const [tableLabel, setTableLabel] = useState('')
   const [method, setMethod] = useState<Method>('cash')
   const [received, setReceived] = useState('')
+  const [discountType, setDiscountType] = useState<DiscountType>('none')
+  const [discountValue, setDiscountValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState<{ order_no: number; change: number } | null>(null)
@@ -64,10 +67,15 @@ export default function PosPage() {
     )
   }, [products, selected, search])
 
-  const total = cart.reduce((sum, l) => sum + l.price * l.qty, 0)
+  const subtotal = cart.reduce((sum, l) => sum + l.price * l.qty, 0)
+  const servicePct = membership.tenants.service_percent
+  const taxPct = membership.tenants.tax_percent
+  const discountNum = Number(discountValue.replace(',', '.')) || 0
+  const charges = computeCharges(subtotal, discountType, discountNum, servicePct, taxPct)
+  const total = charges.total
   const receivedNum = Number(received) || 0
   const change = receivedNum - total
-  const canPay = cart.length > 0 && !busy && (method !== 'cash' || receivedNum >= total)
+  const canPay = cart.length > 0 && !busy && !charges.invalid && (method !== 'cash' || receivedNum >= total)
 
   function addLine(p: Product, v?: Variant) {
     const key = `${p.id}:${v?.id ?? ''}`
@@ -126,6 +134,8 @@ export default function PosPage() {
       p_table_label: orderType === 'dine_in' ? tableLabel : '',
       p_payment_method: method,
       p_received: method === 'cash' ? receivedNum : null,
+      p_discount_type: discountType,
+      p_discount_value: discountType === 'none' ? 0 : discountNum,
     })
     setBusy(false)
     if (err) {
@@ -137,6 +147,8 @@ export default function PosPage() {
     setCart([])
     setReceived('')
     setTableLabel('')
+    setDiscountType('none')
+    setDiscountValue('')
     qc.invalidateQueries({ queryKey: ['orders'] })
     qc.invalidateQueries({ queryKey: ['products'] })
     qc.invalidateQueries({ queryKey: ['ingredients'] })
@@ -351,10 +363,76 @@ export default function PosPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-between border-t border-pink-baby-200 pt-3">
-            <span className="text-sm text-ink-900/70">Total</span>
-            <span className="text-xl font-semibold text-burgundy-700">{rupiah(total)}</span>
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-ink-900/70">Diskon</span>
+              <div className="ml-auto flex gap-1" role="group" aria-label="Jenis diskon">
+                {(
+                  [
+                    ['none', 'Tidak ada'],
+                    ['amount', 'Rp'],
+                    ['percent', '%'],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={discountType === id}
+                    onClick={() => setDiscountType(id)}
+                    className={`rounded-full px-3 py-1 text-xs ${
+                      discountType === id
+                        ? 'bg-burgundy-700 text-white'
+                        : 'bg-white text-burgundy-700 ring-1 ring-pink-baby-200'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {discountType !== 'none' && (
+              <input
+                className={input}
+                inputMode="decimal"
+                aria-label="Nilai diskon"
+                placeholder={discountType === 'percent' ? 'Diskon dalam %, cth 10' : 'Diskon dalam rupiah, cth 5000'}
+                value={discountValue}
+                onChange={(e) => setDiscountValue(e.target.value)}
+              />
+            )}
+            {charges.invalid && <p className="text-sm text-red-600">{charges.invalid}</p>}
           </div>
+
+          <dl className="space-y-1 border-t border-pink-baby-200 pt-3 text-sm">
+            {(charges.discount > 0 || charges.service > 0 || charges.tax > 0) && (
+              <div className="flex justify-between text-ink-900/70">
+                <dt>Subtotal</dt>
+                <dd>{rupiah(charges.subtotal)}</dd>
+              </div>
+            )}
+            {charges.discount > 0 && (
+              <div className="flex justify-between text-ink-900/70">
+                <dt>Diskon</dt>
+                <dd>-{rupiah(charges.discount)}</dd>
+              </div>
+            )}
+            {servicePct > 0 && (
+              <div className="flex justify-between text-ink-900/70">
+                <dt>Layanan {pct(servicePct)}%</dt>
+                <dd>{rupiah(charges.service)}</dd>
+              </div>
+            )}
+            {taxPct > 0 && (
+              <div className="flex justify-between text-ink-900/70">
+                <dt>Pajak {pct(taxPct)}%</dt>
+                <dd>{rupiah(charges.tax)}</dd>
+              </div>
+            )}
+            <div className="flex items-center justify-between pt-1">
+              <dt className="text-sm text-ink-900/70">Total</dt>
+              <dd className="text-xl font-semibold text-burgundy-700">{rupiah(total)}</dd>
+            </div>
+          </dl>
 
           {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
