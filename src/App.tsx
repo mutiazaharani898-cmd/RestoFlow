@@ -13,6 +13,7 @@ import SettingsPage from './features/settings/SettingsPage'
 import StaffPage from './features/staff/StaffPage'
 import KitchenPage from './features/kitchen/KitchenPage'
 import PublicMenuPage from './features/public/PublicMenuPage'
+import QrTablesPage from './features/qr/QrTablesPage'
 import { supabase } from './lib/supabase'
 
 const Splash = () => (
@@ -57,6 +58,7 @@ function AuthedApp() {
         <Route path="pengaturan" element={<SettingsPage />} />
         <Route path="staf" element={<StaffPage />} />
         <Route path="dapur" element={<KitchenPage />} />
+        <Route path="qr-meja" element={<QrTablesPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

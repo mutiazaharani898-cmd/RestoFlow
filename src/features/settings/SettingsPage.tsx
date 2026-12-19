@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -67,8 +67,11 @@ function QrCard({ membership }: { membership: Membership }) {
       {enabled && (
         <div className="space-y-2">
           <p className="text-xs text-ink-900/60">
-            Link contoh untuk meja 1. Ganti angka di belakang <code>meja=</code> sesuai nomor meja. Kode QR yang bisa
-            dicetak menyusul di tahap berikutnya.
+            Link contoh untuk meja 1. Untuk QR code semua meja yang siap dicetak, buka menu{' '}
+            <Link className="text-burgundy-700 underline" to="/qr-meja">
+              QR Meja
+            </Link>
+            .
           </p>
           <div className="flex gap-2">
             <input

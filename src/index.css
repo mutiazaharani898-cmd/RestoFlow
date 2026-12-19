@@ -25,3 +25,10 @@ body {
     margin: 0;
   }
 }
+
+/* Cetak QR meja: kartu tidak boleh terpotong antar halaman */
+@media print {
+  .qr-card {
+    break-inside: avoid;
+  }
+}

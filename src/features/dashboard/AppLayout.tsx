@@ -8,6 +8,7 @@ import {
   Settings,
   Users,
   ChefHat,
+  QrCode,
   LogOut,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -22,6 +23,7 @@ const links = [
   { to: '/pesanan', label: 'Pesanan', icon: ReceiptText, end: false, roles: allRoles },
   { to: '/menu', label: 'Menu', icon: UtensilsCrossed, end: false, roles: allRoles },
   { to: '/inventori', label: 'Inventori', icon: Boxes, end: false, roles: ['owner', 'manager'] },
+  { to: '/qr-meja', label: 'QR Meja', icon: QrCode, end: false, roles: ['owner', 'manager'] },
   { to: '/staf', label: 'Staf', icon: Users, end: false, roles: ['owner', 'manager'] },
   { to: '/pengaturan', label: 'Pengaturan', icon: Settings, end: false, roles: ['owner', 'manager'] },
 ]
