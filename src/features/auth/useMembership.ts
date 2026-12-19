@@ -1,7 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 
-export type Membership = { role: string; tenant_id: string; tenants: { name: string; tax_percent: number; service_percent: number }
+export type Membership = { role: string; tenant_id: string; tenants: {
+    name: string
+    tax_percent: number
+    service_percent: number
+    qr_enabled: boolean
+    public_code: string
+  }
 }
 
 export function useMembership(userId?: string) {
@@ -12,7 +18,7 @@ export function useMembership(userId?: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('memberships')
-        .select('role, tenant_id, tenants(name, tax_percent, service_percent)')
+        .select('role, tenant_id, tenants(name, tax_percent, service_percent, qr_enabled, public_code)')
         .order('created_at', { ascending: true })
         .limit(1)
         .maybeSingle()

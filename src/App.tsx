@@ -12,13 +12,14 @@ import InventoryPage from './features/inventory/InventoryPage'
 import SettingsPage from './features/settings/SettingsPage'
 import StaffPage from './features/staff/StaffPage'
 import KitchenPage from './features/kitchen/KitchenPage'
+import PublicMenuPage from './features/public/PublicMenuPage'
 import { supabase } from './lib/supabase'
 
 const Splash = () => (
   <div className="grid min-h-screen place-items-center text-burgundy-700">Memuat...</div>
 )
 
-export default function App() {
+function AuthedApp() {
   const { session, loading } = useAuth()
   const { data: membership, isLoading, error } = useMembership(session?.user.id)
 
@@ -58,6 +59,16 @@ export default function App() {
         <Route path="dapur" element={<KitchenPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
+    </Routes>
+  )
+}
+
+// Halaman pelanggan (/m/kode) terbuka tanpa login; semua halaman lain memerlukan login.
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/m/:code" element={<PublicMenuPage />} />
+      <Route path="*" element={<AuthedApp />} />
     </Routes>
   )
 }

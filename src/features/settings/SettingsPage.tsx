@@ -10,6 +10,88 @@ import { rupiah } from '../../lib/format'
 const input =
   'w-32 rounded-lg border border-pink-baby-200 bg-white px-3 py-2 text-sm outline-none focus:border-burgundy-600'
 
+function QrCard({ membership }: { membership: Membership }) {
+  const qc = useQueryClient()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [copied, setCopied] = useState(false)
+  const enabled = membership.tenants.qr_enabled
+  const link = `${window.location.origin}/m/${membership.tenants.public_code}?meja=1`
+
+  async function toggle() {
+    setBusy(true)
+    setError('')
+    const { error: err } = await supabase.rpc('set_qr_enabled', {
+      p_tenant_id: membership.tenant_id,
+      p_enabled: !enabled,
+    })
+    setBusy(false)
+    if (err) return setError(err.message)
+    await qc.invalidateQueries({ queryKey: ['membership'] })
+  }
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setError('Tidak bisa menyalin otomatis. Salin tulisan link secara manual.')
+    }
+  }
+
+  return (
+    <section className="space-y-3 rounded-xl bg-white p-5 ring-1 ring-pink-baby-200">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <h2 className="font-semibold">Pesan lewat QR di meja</h2>
+          <p className="text-sm text-ink-900/60">
+            Pelanggan membuka link menu dari HP, memilih pesanan, lalu membayar di kasir.
+          </p>
+        </div>
+        <button
+          role="switch"
+          aria-checked={enabled}
+          aria-label="Aktifkan pesan lewat QR"
+          disabled={busy}
+          onClick={toggle}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition ${enabled ? 'bg-burgundy-700' : 'bg-gray-300'} disabled:opacity-50`}
+        >
+          <span
+            className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${enabled ? 'left-[22px]' : 'left-0.5'}`}
+          />
+        </button>
+      </div>
+      <p className="text-sm font-medium">{enabled ? 'Aktif' : 'Nonaktif'}</p>
+
+      {enabled && (
+        <div className="space-y-2">
+          <p className="text-xs text-ink-900/60">
+            Link contoh untuk meja 1. Ganti angka di belakang <code>meja=</code> sesuai nomor meja. Kode QR yang bisa
+            dicetak menyusul di tahap berikutnya.
+          </p>
+          <div className="flex gap-2">
+            <input
+              readOnly
+              aria-label="Link menu"
+              value={link}
+              onFocus={(e) => e.currentTarget.select()}
+              className="min-w-0 flex-1 rounded-lg border border-pink-baby-200 bg-pink-baby-50 px-3 py-2 text-xs"
+            />
+            <button
+              onClick={copy}
+              className="rounded-lg px-3 py-2 text-sm font-medium text-burgundy-700 ring-1 ring-pink-baby-200 hover:bg-pink-baby-200"
+            >
+              {copied ? 'Tersalin' : 'Salin'}
+            </button>
+          </div>
+        </div>
+      )}
+      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+    </section>
+  )
+}
+
 export default function SettingsPage() {
   const membership = useOutletContext<Membership>()
   const qc = useQueryClient()
@@ -92,6 +174,8 @@ export default function SettingsPage() {
           {busy ? 'Menyimpan...' : 'Simpan'}
         </button>
       </form>
+
+      <QrCard membership={membership} />
     </div>
   )
 }

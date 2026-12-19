@@ -14,6 +14,9 @@ type Ticket = {
   table_label: string | null
   status: Status
   created_at: string
+  payment_status: 'paid' | 'unpaid'
+  source: 'pos' | 'qr'
+  customer_name: string | null
   order_items: { name: string; qty: number }[]
 }
 
@@ -75,7 +78,7 @@ export default function KitchenPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
-        .select('id, order_no, order_type, table_label, status, created_at, order_items(name, qty)')
+        .select('id, order_no, order_type, table_label, status, created_at, payment_status, source, customer_name, order_items(name, qty)')
         .eq('tenant_id', tenantId)
         .in('status', ['pending', 'preparing', 'ready'])
         .order('created_at', { ascending: true })
@@ -189,6 +192,20 @@ export default function KitchenPage() {
                           {mins} mnt{late ? ' · Lama' : slow ? ' · Agak lama' : ''}
                         </span>
                       </div>
+                      {(t.source === 'qr' || t.payment_status === 'unpaid') && (
+                        <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                          {t.source === 'qr' && (
+                            <span className="rounded-full bg-pink-baby-50 px-2.5 py-1 font-medium text-burgundy-700 ring-1 ring-pink-baby-200">
+                              Pesan QR{t.customer_name ? ` · ${t.customer_name}` : ''}
+                            </span>
+                          )}
+                          {t.payment_status === 'unpaid' && (
+                            <span className="rounded-full bg-amber-100 px-2.5 py-1 font-medium text-amber-900">
+                              Belum dibayar
+                            </span>
+                          )}
+                        </div>
+                      )}
                       <ul className="my-3 space-y-1.5">
                         {t.order_items.map((it, i) => (
                           <li key={i} className="flex gap-3 text-lg leading-tight">

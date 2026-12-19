@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { rupiah } from '../../lib/format'
 import type { Membership } from '../auth/useMembership'
 import ReceiptModal from './ReceiptModal'
+import PayOrderModal from './PayOrderModal'
 import { useOrdersRealtime } from './useOrdersRealtime'
 
 type Status = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
@@ -18,6 +19,9 @@ type OrderRow = {
   created_at: string
   order_items: { name: string; qty: number }[]
   payments: { method: string }[]
+  payment_status: 'paid' | 'unpaid'
+  source: 'pos' | 'qr'
+  customer_name: string | null
 }
 
 const statusLabel: Record<Status, string> = {
@@ -53,6 +57,7 @@ export default function OrdersPage() {
   const [tab, setTab] = useState('active')
   const [error, setError] = useState('')
   const [receiptId, setReceiptId] = useState<string | null>(null)
+  const [payFor, setPayFor] = useState<OrderRow | null>(null)
   const live = useOrdersRealtime(membership.tenant_id)
 
   const { data: orders = [], isLoading } = useQuery({
@@ -62,7 +67,7 @@ export default function OrdersPage() {
       const { data, error } = await supabase
         .from('orders')
         .select(
-          'id, order_no, order_type, table_label, status, total, created_at, order_items(name, qty), payments(method)',
+          'id, order_no, order_type, table_label, status, total, created_at, payment_status, source, customer_name, order_items(name, qty), payments(method)',
         )
         .eq('tenant_id', membership.tenant_id)
         .order('created_at', { ascending: false })
@@ -140,6 +145,21 @@ export default function OrdersPage() {
                 </span>
               </div>
 
+              {(o.source === 'qr' || o.payment_status === 'unpaid') && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                  {o.source === 'qr' && (
+                    <span className="rounded-full bg-pink-baby-50 px-2.5 py-1 font-medium text-burgundy-700 ring-1 ring-pink-baby-200">
+                      Pesan QR{o.customer_name ? ` · ${o.customer_name}` : ''}
+                    </span>
+                  )}
+                  {o.payment_status === 'unpaid' && o.status !== 'cancelled' && (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-1 font-medium text-amber-900">
+                      Belum dibayar
+                    </span>
+                  )}
+                </div>
+              )}
+
               <ul className="my-3 space-y-1 text-sm">
                 {o.order_items.map((it, i) => (
                   <li key={i} className="flex justify-between">
@@ -151,7 +171,7 @@ export default function OrdersPage() {
 
               <div className="flex items-center justify-between border-t border-pink-baby-200 pt-3 text-sm">
                 <span className="text-ink-900/60">
-                  {methodLabel[o.payments[0]?.method ?? ''] ?? '-'}
+                  {o.payment_status === 'unpaid' ? 'Belum dibayar' : (methodLabel[o.payments[0]?.method ?? ''] ?? '-')}
                 </span>
                 <span className="font-semibold">{rupiah(o.total)}</span>
               </div>
@@ -162,6 +182,15 @@ export default function OrdersPage() {
               >
                 Struk
               </button>
+
+              {o.payment_status === 'unpaid' && o.status !== 'cancelled' && (
+                <button
+                  className="mt-3 w-full rounded-lg bg-amber-500 py-2 text-sm font-medium text-ink-900 hover:bg-amber-400"
+                  onClick={() => setPayFor(o)}
+                >
+                  Terima pembayaran
+                </button>
+              )}
 
               {active && (
                 <div className="mt-3 flex gap-2">
@@ -189,6 +218,19 @@ export default function OrdersPage() {
           )
         })}
       </div>
+
+      {payFor && (
+        <PayOrderModal
+          order={payFor}
+          onClose={() => setPayFor(null)}
+          onPaid={(id) => {
+            setPayFor(null)
+            qc.invalidateQueries({ queryKey: ['orders'] })
+            qc.invalidateQueries({ queryKey: ['receipt'] })
+            setReceiptId(id)
+          }}
+        />
+      )}
 
       {receiptId && (
         <ReceiptModal

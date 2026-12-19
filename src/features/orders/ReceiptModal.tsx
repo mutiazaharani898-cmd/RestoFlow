@@ -11,6 +11,7 @@ type ReceiptOrder = {
   order_type: 'dine_in' | 'takeaway'
   table_label: string | null
   status: string
+  payment_status: 'paid' | 'unpaid'
   subtotal: number
   discount: number
   service: number
@@ -57,7 +58,7 @@ export default function ReceiptModal({
       const { data, error } = await supabase
         .from('orders')
         .select(
-          'id, order_no, order_type, table_label, status, subtotal, discount, service, tax, total, created_at, order_items(name, unit_price, qty, line_total), payments(method, amount, received)',
+          'id, order_no, order_type, table_label, status, payment_status, subtotal, discount, service, tax, total, created_at, order_items(name, unit_price, qty, line_total), payments(method, amount, received)',
         )
         .eq('id', orderId)
         .single()
@@ -148,7 +149,11 @@ export default function ReceiptModal({
               {o.tax > 0 && <Row left="Pajak" right={rupiah(o.tax)} />}
               <Row left="TOTAL" right={rupiah(o.total)} bold />
               <div className="my-1 border-t border-dashed border-black" />
-              <Row left="Bayar" right={methodLabel[pay?.method ?? ''] ?? '-'} />
+              {o.payment_status === 'unpaid' ? (
+                <p className="text-center font-bold">BELUM DIBAYAR</p>
+              ) : (
+                <Row left="Bayar" right={methodLabel[pay?.method ?? ''] ?? '-'} />
+              )}
               {pay?.method === 'cash' && pay.received != null && (
                 <>
                   <Row left="Diterima" right={rupiah(pay.received)} />
