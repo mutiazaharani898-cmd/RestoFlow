@@ -11,3 +11,17 @@
 body {
   @apply bg-pink-baby-50 text-ink-900 antialiased;
 }
+
+/* Cetak struk: sembunyikan seluruh aplikasi, tampilkan hanya struk */
+@media print {
+  #root {
+    display: none !important;
+  }
+  html,
+  body {
+    background: white !important;
+  }
+  @page {
+    margin: 0;
+  }
+}

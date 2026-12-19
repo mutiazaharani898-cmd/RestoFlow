@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { rupiah } from '../../lib/format'
 import type { Membership } from '../auth/useMembership'
+import ReceiptModal from './ReceiptModal'
 
 type Status = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
 type OrderRow = {
@@ -50,6 +51,7 @@ export default function OrdersPage() {
   const qc = useQueryClient()
   const [tab, setTab] = useState('active')
   const [error, setError] = useState('')
+  const [receiptId, setReceiptId] = useState<string | null>(null)
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['orders', membership.tenant_id],
@@ -152,6 +154,13 @@ export default function OrdersPage() {
                 <span className="font-semibold">{rupiah(o.total)}</span>
               </div>
 
+              <button
+                className="mt-3 w-full rounded-lg py-1.5 text-sm text-burgundy-700 ring-1 ring-pink-baby-200 hover:bg-pink-baby-50"
+                onClick={() => setReceiptId(o.id)}
+              >
+                Struk
+              </button>
+
               {active && (
                 <div className="mt-3 flex gap-2">
                   {step && (
@@ -178,6 +187,14 @@ export default function OrdersPage() {
           )
         })}
       </div>
+
+      {receiptId && (
+        <ReceiptModal
+          orderId={receiptId}
+          tenantName={membership.tenants.name}
+          onClose={() => setReceiptId(null)}
+        />
+      )}
     </div>
   )
 }

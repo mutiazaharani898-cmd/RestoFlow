@@ -5,6 +5,7 @@ import { CheckCircle2, Minus, Plus, Search, Trash2, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { Membership } from '../auth/useMembership'
 import { rupiah } from '../../lib/format'
+import ReceiptModal from '../orders/ReceiptModal'
 import { computeCharges, pct, type DiscountType } from '../../lib/charges'
 import {
   useCategories,
@@ -53,7 +54,8 @@ export default function PosPage() {
   const [discountValue, setDiscountValue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [done, setDone] = useState<{ order_no: number; change: number } | null>(null)
+  const [done, setDone] = useState<{ id: string; order_no: number; change: number } | null>(null)
+  const [showReceipt, setShowReceipt] = useState(false)
 
   const variantsOf = (productId: string) => variants.filter((v) => v.product_id === productId)
 
@@ -142,8 +144,8 @@ export default function PosPage() {
       setError(err.message)
       return
     }
-    const res = data as { order_no: number; total: number }
-    setDone({ order_no: res.order_no, change: method === 'cash' ? receivedNum - res.total : 0 })
+    const res = data as { id: string; order_no: number; total: number }
+    setDone({ id: res.id, order_no: res.order_no, change: method === 'cash' ? receivedNum - res.total : 0 })
     setCart([])
     setReceived('')
     setTableLabel('')
@@ -242,6 +244,12 @@ export default function PosPage() {
               <div>
                 <p className="font-medium">Pesanan #{done.order_no} berhasil dibuat</p>
                 {done.change > 0 && <p>Kembalian: {rupiah(done.change)}</p>}
+                <button
+                  onClick={() => setShowReceipt(true)}
+                  className="mt-1 font-medium underline hover:no-underline"
+                >
+                  Cetak struk
+                </button>
               </div>
             </div>
           )}
@@ -416,13 +424,13 @@ export default function PosPage() {
                 <dd>-{rupiah(charges.discount)}</dd>
               </div>
             )}
-            {servicePct > 0 && (
+            {subtotal > 0 && servicePct > 0 && (
               <div className="flex justify-between text-ink-900/70">
                 <dt>Layanan {pct(servicePct)}%</dt>
                 <dd>{rupiah(charges.service)}</dd>
               </div>
             )}
-            {taxPct > 0 && (
+            {subtotal > 0 && taxPct > 0 && (
               <div className="flex justify-between text-ink-900/70">
                 <dt>Pajak {pct(taxPct)}%</dt>
                 <dd>{rupiah(charges.tax)}</dd>
@@ -478,6 +486,13 @@ export default function PosPage() {
             </div>
           </div>
         </div>
+      )}
+      {showReceipt && done && (
+        <ReceiptModal
+          orderId={done.id}
+          tenantName={membership.tenants.name}
+          onClose={() => setShowReceipt(false)}
+        />
       )}
     </div>
   )
