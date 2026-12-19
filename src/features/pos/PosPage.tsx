@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase'
 import type { Membership } from '../auth/useMembership'
 import { rupiah } from '../../lib/format'
 import ReceiptModal from '../orders/ReceiptModal'
+import ShiftBanner from '../shift/ShiftBanner'
 import { computeCharges, pct, type DiscountType } from '../../lib/charges'
 import {
   useCategories,
@@ -160,6 +161,7 @@ export default function PosPage() {
     <div>
       <h1 className="text-2xl font-semibold">Kasir</h1>
       <p className="mb-6 text-sm text-ink-900/60">Pilih produk, isi keranjang, lalu bayar.</p>
+      <ShiftBanner tenantId={membership.tenant_id} />
 
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <section>
