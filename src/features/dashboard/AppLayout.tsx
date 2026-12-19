@@ -7,6 +7,7 @@ import {
   Boxes,
   Settings,
   Users,
+  ChefHat,
   LogOut,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -17,6 +18,7 @@ const allRoles = ['owner', 'manager', 'cashier', 'kitchen']
 const links = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: allRoles },
   { to: '/kasir', label: 'Kasir', icon: ShoppingCart, end: false, roles: ['owner', 'manager', 'cashier'] },
+  { to: '/dapur', label: 'Dapur', icon: ChefHat, end: false, roles: ['owner', 'manager', 'kitchen'] },
   { to: '/pesanan', label: 'Pesanan', icon: ReceiptText, end: false, roles: allRoles },
   { to: '/menu', label: 'Menu', icon: UtensilsCrossed, end: false, roles: allRoles },
   { to: '/inventori', label: 'Inventori', icon: Boxes, end: false, roles: ['owner', 'manager'] },

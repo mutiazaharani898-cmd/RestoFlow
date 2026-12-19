@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import { rupiah } from '../../lib/format'
 import type { Membership } from '../auth/useMembership'
 import ReceiptModal from './ReceiptModal'
+import { useOrdersRealtime } from './useOrdersRealtime'
 
 type Status = 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
 type OrderRow = {
@@ -52,10 +53,11 @@ export default function OrdersPage() {
   const [tab, setTab] = useState('active')
   const [error, setError] = useState('')
   const [receiptId, setReceiptId] = useState<string | null>(null)
+  const live = useOrdersRealtime(membership.tenant_id)
 
   const { data: orders = [], isLoading } = useQuery({
     queryKey: ['orders', membership.tenant_id],
-    refetchInterval: 5000,
+    refetchInterval: live ? 60000 : 5000,
     queryFn: async () => {
       const { data, error } = await supabase
         .from('orders')
@@ -86,7 +88,7 @@ export default function OrdersPage() {
     <div>
       <h1 className="text-2xl font-semibold">Pesanan</h1>
       <p className="mb-6 text-sm text-ink-900/60">
-        Daftar diperbarui otomatis setiap 5 detik. Menampilkan 50 pesanan terakhir.
+        Daftar diperbarui otomatis. Menampilkan 50 pesanan terakhir.
       </p>
 
       <div className="mb-4 flex gap-2">

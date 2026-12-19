@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link, Navigate, useOutletContext } from 'react-router-dom'
 import {
   Area,
   AreaChart,
@@ -179,6 +179,8 @@ export default function DashboardPage() {
       )}
     </div>
   )
+
+  if (membership.role === 'kitchen') return <Navigate to="/dapur" replace />
 
   if (!canSeeReports) {
     return (
