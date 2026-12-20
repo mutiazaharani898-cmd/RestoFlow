@@ -8,7 +8,7 @@ export const ROUTE_ROLES: Record<string, Role[]> = {
   '/': ALL,
   '/kasir': ['owner', 'manager', 'cashier'],
   '/shift': ['owner', 'manager', 'cashier'],
-  '/laba': ['owner', 'manager'],
+  '/laba': ['owner'], // laba dan modal: khusus owner
   '/dapur': ['owner', 'manager', 'kitchen'],
   '/pesanan': ALL,
   '/menu': ALL,

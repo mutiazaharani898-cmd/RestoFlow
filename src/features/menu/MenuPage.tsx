@@ -66,12 +66,15 @@ function CostCell({
 export default function MenuPage() {
   const membership = useOutletContext<Membership>()
   const canEdit = ['owner', 'manager'].includes(membership.role)
+  // Harga modal (HPP) hanya terlihat dan bisa diubah oleh owner.
+  const canCost = membership.role === 'owner'
+  const cols = 4 + (canCost ? 1 : 0) + (canEdit ? 1 : 0)
 
   const { data: categories = [] } = useCategories(membership.tenant_id)
   const { data: products = [], isLoading } = useProducts(membership.tenant_id)
   const { data: variants = [] } = useVariants(membership.tenant_id)
   const actions = useMenuActions(membership.tenant_id)
-  const { data: costs = {} } = useProductCosts(membership.tenant_id, canEdit)
+  const { data: costs = {} } = useProductCosts(membership.tenant_id, canCost)
   const setCost = useSetCost(membership.tenant_id)
 
   const [selected, setSelected] = useState('all')
@@ -241,7 +244,7 @@ export default function MenuPage() {
                   <th className="px-4 py-3 font-medium">Produk</th>
                   <th className="px-4 py-3 font-medium">Kategori</th>
                   <th className="px-4 py-3 font-medium">Harga</th>
-                  {canEdit && <th className="px-4 py-3 font-medium">Modal</th>}
+                  {canCost && <th className="px-4 py-3 font-medium">Modal</th>}
                   <th className="px-4 py-3 font-medium">Aktif</th>
                   {canEdit && <th className="px-4 py-3" />}
                 </tr>
@@ -249,14 +252,14 @@ export default function MenuPage() {
               <tbody>
                 {isLoading && (
                   <tr>
-                    <td className="px-4 py-6 text-center text-ink-900/60" colSpan={canEdit ? 6 : 5}>
+                    <td className="px-4 py-6 text-center text-ink-900/60" colSpan={cols}>
                       Memuat...
                     </td>
                   </tr>
                 )}
                 {!isLoading && visible.length === 0 && (
                   <tr>
-                    <td className="px-4 py-6 text-center text-ink-900/60" colSpan={canEdit ? 6 : 5}>
+                    <td className="px-4 py-6 text-center text-ink-900/60" colSpan={cols}>
                       Belum ada produk.
                     </td>
                   </tr>
@@ -287,7 +290,7 @@ export default function MenuPage() {
                             </div>
                           )}
                         </td>
-                        {canEdit && (
+                        {canCost && (
                           <td className="px-4 py-3">
                             <CostCell
                               cost={costs[p.id]}
@@ -335,7 +338,7 @@ export default function MenuPage() {
 
                       {open && canEdit && (
                         <tr className="bg-pink-baby-50">
-                          <td colSpan={canEdit ? 6 : 5} className="px-4 py-4">
+                          <td colSpan={cols} className="px-4 py-4">
                             <p className="mb-3 text-xs text-ink-900/60">
                               Varian punya harga sendiri (misalnya Panas dan Dingin). Jika ada
                               varian, kasir memakai harga varian, bukan harga dasar.

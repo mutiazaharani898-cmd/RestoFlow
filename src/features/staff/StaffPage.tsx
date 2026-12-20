@@ -15,7 +15,7 @@ const roleLabel: Record<string, string> = {
   kitchen: 'Dapur',
 }
 const roleHint: Record<string, string> = {
-  manager: 'Semua fitur kecuali mengelola manajer',
+  manager: 'Semua fitur kecuali laba, modal, dan mengelola manajer',
   cashier: 'Kasir dan melihat pesanan',
   kitchen: 'Hanya melihat dan memproses pesanan',
 }

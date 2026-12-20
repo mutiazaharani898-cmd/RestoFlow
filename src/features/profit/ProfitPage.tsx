@@ -23,14 +23,14 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
 
 export default function ProfitPage() {
   const membership = useOutletContext<Membership>()
-  const canView = ['owner', 'manager'].includes(membership.role)
+  const canView = membership.role === 'owner'
   const [days, setDays] = useState(7)
-  const { data, isLoading, error } = useProfitReport(membership.tenant_id, days)
+  const { data, isLoading, error } = useProfitReport(membership.tenant_id, days, canView)
 
   if (!canView) {
     return (
       <div className="rounded-xl bg-white p-6 ring-1 ring-pink-baby-200">
-        Laporan laba hanya untuk owner dan manajer.
+        Laporan laba hanya untuk owner.
       </div>
     )
   }

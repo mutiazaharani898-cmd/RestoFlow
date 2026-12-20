@@ -1,6 +1,7 @@
 -- RestoFlow: Harga modal (HPP) dan laporan laba kotor (laporan tahap 1).
 -- Aman dijalankan berulang. Jalankan SETELAH cash.sql.
--- Harga modal hanya bisa dilihat dan diubah owner/manajer (kasir tidak bisa membacanya).
+-- Harga modal dan laporan laba hanya bisa dilihat dan diubah OWNER (manajer, kasir, dapur tidak bisa).
+-- Jika sebelumnya sudah dijalankan, menjalankan ulang file ini akan mengunci akses ke owner saja.
 
 -- 1) Harga modal per produk.
 create table if not exists public.product_costs (
@@ -10,13 +11,21 @@ create table if not exists public.product_costs (
 );
 create index if not exists product_costs_tenant_idx on public.product_costs (tenant_id);
 
+-- Daftar toko di mana pengguna ini berperan OWNER.
+create or replace function public.my_owner_tenant_ids() returns setof uuid
+language sql stable security definer set search_path = public as $$
+  select tenant_id from memberships
+  where user_id = auth.uid() and role = 'owner'
+$$;
+
 alter table public.product_costs enable row level security;
 drop policy if exists "manajer kelola modal" on public.product_costs;
-create policy "manajer kelola modal" on public.product_costs
+drop policy if exists "owner kelola modal" on public.product_costs;
+create policy "owner kelola modal" on public.product_costs
   for all
-  using (tenant_id in (select my_manager_tenant_ids()))
+  using (tenant_id in (select my_owner_tenant_ids()))
   with check (
-    tenant_id in (select my_manager_tenant_ids())
+    tenant_id in (select my_owner_tenant_ids())
     and exists (select 1 from public.products p where p.id = product_id and p.tenant_id = product_costs.tenant_id)
   );
 revoke all on public.product_costs from authenticated, anon;
@@ -66,9 +75,9 @@ declare
 begin
   if not exists (
     select 1 from memberships m
-    where m.user_id = auth.uid() and m.tenant_id = p_tenant_id and m.role in ('owner', 'manager')
+    where m.user_id = auth.uid() and m.tenant_id = p_tenant_id and m.role = 'owner'
   ) then
-    raise exception 'Hanya owner dan manajer yang dapat melihat laporan';
+    raise exception 'Hanya owner yang dapat melihat laporan laba';
   end if;
 
   with lines as (

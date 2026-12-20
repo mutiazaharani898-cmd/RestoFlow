@@ -62,9 +62,10 @@ export function useSetCost(tenantId: string) {
   }
 }
 
-export function useProfitReport(tenantId: string, days: number) {
+export function useProfitReport(tenantId: string, days: number, enabled = true) {
   return useQuery({
     queryKey: ['profit', tenantId, days],
+    enabled,
     retry: false,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('profit_report', {
