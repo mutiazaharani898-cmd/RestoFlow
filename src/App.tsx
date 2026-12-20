@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './features/auth/AuthContext'
 import { useMembership } from './features/auth/useMembership'
@@ -16,19 +17,20 @@ import PublicMenuPage from './features/public/PublicMenuPage'
 import QrTablesPage from './features/qr/QrTablesPage'
 import ShiftPage from './features/shift/ShiftPage'
 import ProfitPage from './features/profit/ProfitPage'
+import SplashScreen from './features/splash/SplashScreen'
 import { supabase } from './lib/supabase'
 
-const Splash = () => (
+const Loading = () => (
   <div className="grid min-h-screen place-items-center text-burgundy-700">Memuat...</div>
 )
 
-function AuthedApp() {
+function AuthedContent() {
   const { session, loading } = useAuth()
   const { data: membership, isLoading, error } = useMembership(session?.user.id)
 
-  if (loading) return <Splash />
+  if (loading) return <Loading />
   if (!session) return <LoginPage />
-  if (isLoading) return <Splash />
+  if (isLoading) return <Loading />
 
   if (error) {
     return (
@@ -66,6 +68,45 @@ function AuthedApp() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+  )
+}
+
+const SPLASH_KEY = 'rf-splash'
+
+// Layar pembuka tampil sekali per sesi, dilewati bagi yang memilih mengurangi animasi.
+function shouldShowSplash() {
+  if (import.meta.env.VITE_DISABLE_SPLASH) return false
+  try {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false
+    return sessionStorage.getItem(SPLASH_KEY) !== '1'
+  } catch {
+    return false
+  }
+}
+
+function AuthedApp() {
+  const { session, loading } = useAuth()
+  const { isLoading } = useMembership(session?.user.id)
+  const [showSplash, setShowSplash] = useState(shouldShowSplash)
+  const ready = !loading && (!session || !isLoading)
+
+  return (
+    <>
+      {showSplash && (
+        <SplashScreen
+          ready={ready}
+          onDone={() => {
+            try {
+              sessionStorage.setItem(SPLASH_KEY, '1')
+            } catch {
+              /* abaikan */
+            }
+            setShowSplash(false)
+          }}
+        />
+      )}
+      <AuthedContent />
+    </>
   )
 }
 

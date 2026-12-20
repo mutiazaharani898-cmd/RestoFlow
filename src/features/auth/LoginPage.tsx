@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Coffee } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { DEVELOPER } from '../../lib/developer'
 
 export default function LoginPage() {
   const [mode, setMode] = useState<'login' | 'register'>('login')
@@ -73,6 +74,9 @@ export default function LoginPage() {
         >
           {mode === 'login' ? 'Belum punya akun? Daftar' : 'Sudah punya akun? Masuk'}
         </button>
+        <p className="mt-6 text-center text-xs text-ink-900/50">
+          Dikembangkan oleh {DEVELOPER.name} | {DEVELOPER.role}
+        </p>
       </form>
     </div>
   )

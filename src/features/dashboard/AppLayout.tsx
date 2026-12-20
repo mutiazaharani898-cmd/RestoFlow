@@ -19,6 +19,7 @@ import {
 import { supabase } from '../../lib/supabase'
 import type { Membership } from '../auth/useMembership'
 import InstallButton from '../pwa/InstallButton'
+import { DEVELOPER } from '../../lib/developer'
 
 const allRoles = ['owner', 'manager', 'cashier', 'kitchen']
 
@@ -99,6 +100,11 @@ export default function AppLayout({ membership }: { membership: Membership }) {
         >
           <LogOut size={18} strokeWidth={1.75} /> Keluar
         </button>
+        <p className="mt-4 px-3 text-[11px] leading-snug text-white/40">
+          Developer: {DEVELOPER.name}
+          <br />
+          {DEVELOPER.role}
+        </p>
       </aside>
       <main className="min-w-0 flex-1 p-4 md:p-8">
         <Outlet context={membership} />

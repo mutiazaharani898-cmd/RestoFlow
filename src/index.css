@@ -6,6 +6,7 @@
   --color-pink-baby-50: #fdf0f5;
   --color-pink-baby-200: #f8c8dc;
   --color-ink-900: #1f1217;
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
 }
 
 body {
@@ -31,4 +32,42 @@ body {
   .qr-card {
     break-inside: avoid;
   }
+}
+
+/* Layar pembuka: hati melayang dan animasi masuk */
+@keyframes rf-heart-rise {
+  0% { transform: translate3d(0, 20px, 0) scale(0.6) rotate(-8deg); opacity: 0; }
+  12% { opacity: var(--o, 0.4); }
+  85% { opacity: var(--o, 0.4); }
+  100% { transform: translate3d(var(--dx, 20px), -105vh, 0) scale(1.1) rotate(10deg); opacity: 0; }
+}
+@keyframes rf-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes rf-ring {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.07); opacity: 0.4; }
+}
+@keyframes rf-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes rf-sheen {
+  0% { left: -40%; }
+  60%, 100% { left: 140%; }
+}
+@keyframes rf-blink {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.8; }
+}
+.rf-heart { animation: rf-heart-rise linear infinite; will-change: transform, opacity; }
+.rf-rise { opacity: 0; animation: rf-rise 0.7s ease-out forwards; }
+.rf-ring { animation: rf-ring 3.2s ease-in-out infinite; }
+.rf-float { animation: rf-float 4s ease-in-out infinite; }
+.rf-sheen { animation: rf-sheen 3.4s ease-in-out infinite; }
+.rf-blink { animation: rf-blink 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .rf-heart, .rf-ring, .rf-float, .rf-sheen, .rf-blink { animation: none; }
+  .rf-rise { animation: none; opacity: 1; }
 }
