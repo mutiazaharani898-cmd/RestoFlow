@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Heart } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { DEVELOPER } from '../../lib/developer'
+import CupLogo from './CupLogo'
+import Hearts from './Hearts'
 
 const MIN_MS = 2400 // lama minimum hitungan 0 sampai 100
 const MAX_WAIT_MS = 8000 // batas menunggu data; setelah ini layar pembuka dilepas
 const FADE_MS = 400
-const HEARTS = 18
 
 const STAGES: [number, string][] = [
   [0, 'Menyiapkan RestoFlow...'],
@@ -13,77 +13,6 @@ const STAGES: [number, string][] = [
   [70, 'Memuat kasir dan menu...'],
   [95, 'Hampir siap...'],
 ]
-
-// Pengacak berbenih agar posisi hati tetap sama setiap render.
-function mulberry32(seed: number) {
-  let a = seed
-  return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-const COLORS = ['#f8c8dc', '#f4a6c4', '#ee86ad', '#fde4ee']
-
-function Hearts() {
-  const items = useMemo(() => {
-    const rnd = mulberry32(2026)
-    return Array.from({ length: HEARTS }, (_, i) => ({
-      id: i,
-      left: 3 + rnd() * 94,
-      size: 10 + rnd() * 18,
-      duration: 8 + rnd() * 7,
-      delay: -rnd() * 15,
-      dx: (rnd() - 0.5) * 80,
-      opacity: 0.18 + rnd() * 0.32,
-      color: COLORS[Math.floor(rnd() * COLORS.length)],
-    }))
-  }, [])
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      {items.map((h) => (
-        <span
-          key={h.id}
-          data-testid="splash-heart"
-          className="rf-heart absolute bottom-0"
-          style={
-            {
-              left: `${h.left}%`,
-              color: h.color,
-              animationDuration: `${h.duration}s`,
-              animationDelay: `${h.delay}s`,
-              '--dx': `${h.dx}px`,
-              '--o': h.opacity,
-            } as React.CSSProperties
-          }
-        >
-          <Heart size={h.size} fill="currentColor" strokeWidth={0} />
-        </span>
-      ))}
-    </div>
-  )
-}
-
-function CupLogo() {
-  return (
-    <svg viewBox="0 0 512 512" width="76" height="76" aria-hidden="true">
-      <path
-        d="M200 190c-18-22 18-36 0-62M256 190c-18-22 18-36 0-62M312 190c-18-22 18-36 0-62"
-        fill="none"
-        stroke="#f8c8dc"
-        strokeWidth="16"
-        strokeLinecap="round"
-        transform="translate(-10 10)"
-      />
-      <path d="M140 232H340V300C340 352 298 394 240 394C182 394 140 352 140 300Z" fill="#fff" />
-      <path d="M338 262h28a40 40 0 0 1 0 80h-36" fill="none" stroke="#fff" strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" />
-      <rect x="112" y="410" width="256" height="22" rx="11" fill="#f8c8dc" />
-    </svg>
-  )
-}
 
 // ready = data awal (login dan bisnis) sudah siap. Hitungan baru mencapai 100 setelah itu.
 export default function SplashScreen({ ready, onDone }: { ready: boolean; onDone: () => void }) {

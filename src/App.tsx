@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './features/auth/AuthContext'
 import { useMembership } from './features/auth/useMembership'
@@ -18,11 +18,22 @@ import QrTablesPage from './features/qr/QrTablesPage'
 import ShiftPage from './features/shift/ShiftPage'
 import ProfitPage from './features/profit/ProfitPage'
 import SplashScreen from './features/splash/SplashScreen'
+import { clearLanding, landingFor, readLanding } from './lib/landing'
 import { supabase } from './lib/supabase'
 
 const Loading = () => (
   <div className="grid min-h-screen place-items-center text-burgundy-700">Memuat...</div>
 )
+
+// Halaman utama: setelah login, arahkan ke Kasir atau Dapur sesuai tab yang dipilih (jika perannya cocok).
+function IndexGate({ role }: { role: string }) {
+  const [target] = useState(() => landingFor(readLanding(), role))
+  useEffect(() => {
+    clearLanding()
+  }, [])
+  if (target) return <Navigate to={target} replace />
+  return <DashboardPage />
+}
 
 function AuthedContent() {
   const { session, loading } = useAuth()
@@ -54,7 +65,7 @@ function AuthedContent() {
   return (
     <Routes>
       <Route element={<AppLayout membership={membership} />}>
-        <Route index element={<DashboardPage />} />
+        <Route index element={<IndexGate role={membership.role} />} />
         <Route path="menu" element={<MenuPage />} />
         <Route path="kasir" element={<PosPage />} />
         <Route path="pesanan" element={<OrdersPage />} />
