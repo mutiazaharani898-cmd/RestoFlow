@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react'
 import type { Membership } from '../auth/useMembership'
 import { rupiah } from '../../lib/format'
 import { useCategories, useProducts, useVariants, useMenuActions } from './useMenu'
+import { useProductCosts, useSetCost } from '../profit/useProfit'
 
 const input =
   'w-full rounded-lg border border-pink-baby-200 bg-white px-3 py-2 text-sm outline-none focus:border-burgundy-600'
@@ -11,6 +12,56 @@ const btn =
   'inline-flex items-center gap-1 rounded-lg bg-burgundy-700 px-3 py-2 text-sm font-medium text-white hover:bg-burgundy-600'
 const chip =
   'rounded-full border border-pink-baby-200 bg-white px-3 py-1 text-xs font-medium text-burgundy-700 hover:bg-pink-baby-200'
+
+// Kolom harga modal: disimpan saat kolom ditinggalkan. Kosong = belum diisi.
+function CostCell({
+  cost,
+  price,
+  hasVariants,
+  onSave,
+}: {
+  cost: number | undefined
+  price: number
+  hasVariants: boolean
+  onSave: (v: number | null) => Promise<void>
+}) {
+  const [text, setText] = useState<string | null>(null)
+  const [err, setErr] = useState('')
+  const shown = text ?? (cost === undefined ? '' : String(cost))
+
+  async function commit() {
+    if (text === null) return
+    const clean = text.replace(/\D/g, '')
+    const next = clean === '' ? null : Number(clean)
+    setText(null)
+    if (next === (cost ?? null)) return
+    try {
+      setErr('')
+      await onSave(next)
+    } catch (e) {
+      setErr((e as Error).message)
+    }
+  }
+
+  const margin = cost !== undefined && !hasVariants && price > 0 ? Math.round(((price - cost) / price) * 100) : null
+  return (
+    <div>
+      <input
+        inputMode="numeric"
+        aria-label="Harga modal"
+        placeholder="Belum diisi"
+        className="w-28 rounded-lg border border-pink-baby-200 bg-white px-2 py-1 text-sm outline-none focus:border-burgundy-600"
+        value={shown}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && (e.currentTarget as HTMLInputElement).blur()}
+      />
+      {margin !== null && <p className="mt-0.5 text-xs text-ink-900/50">Untung {margin}%</p>}
+      {hasVariants && cost !== undefined && <p className="mt-0.5 text-xs text-ink-900/50">Semua varian</p>}
+      {err && <p className="mt-0.5 text-xs text-red-700">{err}</p>}
+    </div>
+  )
+}
 
 export default function MenuPage() {
   const membership = useOutletContext<Membership>()
@@ -20,6 +71,8 @@ export default function MenuPage() {
   const { data: products = [], isLoading } = useProducts(membership.tenant_id)
   const { data: variants = [] } = useVariants(membership.tenant_id)
   const actions = useMenuActions(membership.tenant_id)
+  const { data: costs = {} } = useProductCosts(membership.tenant_id, canEdit)
+  const setCost = useSetCost(membership.tenant_id)
 
   const [selected, setSelected] = useState('all')
   const [catInput, setCatInput] = useState('')
@@ -188,6 +241,7 @@ export default function MenuPage() {
                   <th className="px-4 py-3 font-medium">Produk</th>
                   <th className="px-4 py-3 font-medium">Kategori</th>
                   <th className="px-4 py-3 font-medium">Harga</th>
+                  {canEdit && <th className="px-4 py-3 font-medium">Modal</th>}
                   <th className="px-4 py-3 font-medium">Aktif</th>
                   {canEdit && <th className="px-4 py-3" />}
                 </tr>
@@ -195,14 +249,14 @@ export default function MenuPage() {
               <tbody>
                 {isLoading && (
                   <tr>
-                    <td className="px-4 py-6 text-center text-ink-900/60" colSpan={5}>
+                    <td className="px-4 py-6 text-center text-ink-900/60" colSpan={canEdit ? 6 : 5}>
                       Memuat...
                     </td>
                   </tr>
                 )}
                 {!isLoading && visible.length === 0 && (
                   <tr>
-                    <td className="px-4 py-6 text-center text-ink-900/60" colSpan={5}>
+                    <td className="px-4 py-6 text-center text-ink-900/60" colSpan={canEdit ? 6 : 5}>
                       Belum ada produk.
                     </td>
                   </tr>
@@ -233,6 +287,16 @@ export default function MenuPage() {
                             </div>
                           )}
                         </td>
+                        {canEdit && (
+                          <td className="px-4 py-3">
+                            <CostCell
+                              cost={costs[p.id]}
+                              price={p.price}
+                              hasVariants={pv.length > 0}
+                              onSave={(v) => setCost(p.id, v)}
+                            />
+                          </td>
+                        )}
                         <td className="px-4 py-3">
                           <input
                             type="checkbox"
@@ -271,7 +335,7 @@ export default function MenuPage() {
 
                       {open && canEdit && (
                         <tr className="bg-pink-baby-50">
-                          <td colSpan={5} className="px-4 py-4">
+                          <td colSpan={canEdit ? 6 : 5} className="px-4 py-4">
                             <p className="mb-3 text-xs text-ink-900/60">
                               Varian punya harga sendiri (misalnya Panas dan Dingin). Jika ada
                               varian, kasir memakai harga varian, bukan harga dasar.
