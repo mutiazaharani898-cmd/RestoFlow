@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
   UtensilsCrossed,
@@ -40,6 +40,7 @@ const soon: { label: string; icon: typeof Boxes }[] = []
 export default function AppLayout({ membership }: { membership: Membership }) {
   // Di layar kecil (HP) menu samping disembunyikan dan dibuka lewat tombol menu.
   const [open, setOpen] = useState(false)
+  const { pathname } = useLocation()
   return (
     <div className="flex min-h-screen flex-col md:flex-row">
       <header className="sticky top-0 z-30 flex items-center gap-3 bg-burgundy-700 px-4 py-3 text-white md:hidden">
@@ -106,7 +107,9 @@ export default function AppLayout({ membership }: { membership: Membership }) {
         </p>
       </aside>
       <main className="min-w-0 flex-1 p-4 md:p-8">
-        <Outlet context={membership} />
+        <div key={pathname} className="rf-page">
+          <Outlet context={membership} />
+        </div>
       </main>
     </div>
   )

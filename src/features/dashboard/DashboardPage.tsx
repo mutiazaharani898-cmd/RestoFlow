@@ -16,6 +16,7 @@ import {
 import { BarChart3, Table2 } from 'lucide-react'
 import type { Membership } from '../auth/useMembership'
 import { rupiah, rupiahCompact } from '../../lib/format'
+import { useCountUp } from '../../lib/motion'
 import { useDashboard, type Summary } from './useDashboard'
 
 // Warna grafik: burgundy = data utama, mauve = data pendukung (kontras 3,4:1 pada putih)
@@ -63,23 +64,31 @@ function tooltipBox<T>(render: (d: T) => ReactNode) {
 function StatTile({
   label,
   value,
+  format,
   hint,
   hero,
+  index = 0,
 }: {
   label: string
-  value: string
+  value: number
+  format: (n: number) => string
   hint?: string
   hero?: boolean
+  index?: number
 }) {
+  const shown = useCountUp(value)
   return (
-    <div className="rounded-xl bg-white p-5 ring-1 ring-pink-baby-200">
+    <div
+      className="rf-pop rf-lift rounded-xl bg-white p-5 ring-1 ring-pink-baby-200"
+      style={{ animationDelay: `${index * 90}ms` }}
+    >
       <p className="text-sm text-ink-900/60">{label}</p>
       <p
-        className={`mt-2 font-semibold text-burgundy-700 ${
+        className={`mt-2 font-semibold tabular-nums text-burgundy-700 ${
           hero ? 'text-5xl leading-none' : 'text-2xl'
         }`}
       >
-        {value}
+        {format(shown)}
       </p>
       {hint && <p className="mt-2 text-xs text-ink-900/50">{hint}</p>}
     </div>
@@ -91,8 +100,10 @@ function ChartCard({
   subtitle,
   table,
   className = '',
+  index = 0,
   children,
 }: {
+  index?: number
   title: string
   subtitle?: string
   table: { head: string[]; rows: (string | number)[][] }
@@ -101,7 +112,10 @@ function ChartCard({
 }) {
   const [asTable, setAsTable] = useState(false)
   return (
-    <section className={`rounded-xl bg-white p-5 ring-1 ring-pink-baby-200 ${className}`}>
+    <section
+      className={`rf-pop rf-lift rounded-xl bg-white p-5 ring-1 ring-pink-baby-200 ${className}`}
+      style={{ animationDelay: `${index * 90}ms` }}
+    >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold">{title}</h2>
@@ -144,6 +158,25 @@ function ChartCard({
         children
       )}
     </section>
+  )
+}
+
+// Kerangka kosong berdenyut selagi data dimuat, supaya halaman tidak terasa kosong.
+function DashboardSkeleton() {
+  const block = 'animate-pulse rounded-xl bg-pink-baby-200/60 motion-reduce:animate-none'
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">Memuat laporan...</span>
+      <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className={`${block} h-28`} />
+        ))}
+      </div>
+      <div className="grid gap-6 xl:grid-cols-3">
+        <div className={`${block} h-72 xl:col-span-2`} />
+        <div className={`${block} h-72`} />
+      </div>
+    </div>
   )
 }
 
@@ -212,7 +245,7 @@ export default function DashboardPage() {
     return (
       <div>
         {header}
-        <p className="text-sm text-ink-900/60">Memuat laporan...</p>
+        <DashboardSkeleton />
       </div>
     )
   }
@@ -228,16 +261,20 @@ export default function DashboardPage() {
       {header}
 
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr]">
-        <StatTile hero label="Penjualan hari ini" value={rupiah(data.today_sales)} />
-        <StatTile label="Pesanan hari ini" value={String(data.today_orders)} />
+        <StatTile hero index={0} label="Penjualan hari ini" value={data.today_sales} format={rupiah} />
+        <StatTile index={1} label="Pesanan hari ini" value={data.today_orders} format={String} />
         <StatTile
+          index={2}
           label="Pesanan aktif"
-          value={String(data.active_orders)}
+          value={data.active_orders}
+          format={String}
           hint="Baru, diproses, atau siap"
         />
         <StatTile
+          index={3}
           label="Rata-rata per pesanan"
-          value={rupiah(avg)}
+          value={avg}
+          format={rupiah}
           hint="Dari pesanan hari ini"
         />
       </div>
@@ -256,6 +293,7 @@ export default function DashboardPage() {
       ) : (
         <div className={`grid gap-6 xl:grid-cols-3 ${isFetching ? 'opacity-70' : ''}`}>
           <ChartCard
+            index={4}
             className="xl:col-span-2"
             title={`Penjualan ${days} hari terakhir`}
             subtitle="Total penjualan per hari, tidak termasuk pesanan batal"
@@ -316,6 +354,7 @@ export default function DashboardPage() {
           </ChartCard>
 
           <ChartCard
+            index={5}
             title="Produk terlaris"
             subtitle={`Jumlah terjual, ${days} hari terakhir`}
             table={{
@@ -372,6 +411,7 @@ export default function DashboardPage() {
           </ChartCard>
 
           <ChartCard
+            index={6}
             className="xl:col-span-3"
             title="Jam ramai"
             subtitle={
