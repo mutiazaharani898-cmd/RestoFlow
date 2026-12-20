@@ -18,6 +18,7 @@ import QrTablesPage from './features/qr/QrTablesPage'
 import ShiftPage from './features/shift/ShiftPage'
 import ProfitPage from './features/profit/ProfitPage'
 import SplashScreen from './features/splash/SplashScreen'
+import { canOpen, homeFor } from './lib/access'
 import { clearLanding, landingFor, readLanding } from './lib/landing'
 import { supabase } from './lib/supabase'
 
@@ -33,6 +34,12 @@ function IndexGate({ role }: { role: string }) {
   }, [])
   if (target) return <Navigate to={target} replace />
   return <DashboardPage />
+}
+
+// Penjaga alamat: peran yang tidak berhak dialihkan ke halaman awalnya (bukan sekadar menu disembunyikan).
+function Guard({ path, role, children }: { path: string; role: string; children: React.ReactNode }) {
+  if (!canOpen(path, role)) return <Navigate to={homeFor(role)} replace />
+  return <>{children}</>
 }
 
 function AuthedContent() {
@@ -66,16 +73,16 @@ function AuthedContent() {
     <Routes>
       <Route element={<AppLayout membership={membership} />}>
         <Route index element={<IndexGate role={membership.role} />} />
-        <Route path="menu" element={<MenuPage />} />
-        <Route path="kasir" element={<PosPage />} />
-        <Route path="pesanan" element={<OrdersPage />} />
-        <Route path="inventori" element={<InventoryPage />} />
-        <Route path="pengaturan" element={<SettingsPage />} />
-        <Route path="staf" element={<StaffPage />} />
-        <Route path="dapur" element={<KitchenPage />} />
-        <Route path="qr-meja" element={<QrTablesPage />} />
-        <Route path="shift" element={<ShiftPage />} />
-        <Route path="laba" element={<ProfitPage />} />
+        <Route path="menu" element={<Guard path="/menu" role={membership.role}><MenuPage /></Guard>} />
+        <Route path="kasir" element={<Guard path="/kasir" role={membership.role}><PosPage /></Guard>} />
+        <Route path="pesanan" element={<Guard path="/pesanan" role={membership.role}><OrdersPage /></Guard>} />
+        <Route path="inventori" element={<Guard path="/inventori" role={membership.role}><InventoryPage /></Guard>} />
+        <Route path="pengaturan" element={<Guard path="/pengaturan" role={membership.role}><SettingsPage /></Guard>} />
+        <Route path="staf" element={<Guard path="/staf" role={membership.role}><StaffPage /></Guard>} />
+        <Route path="dapur" element={<Guard path="/dapur" role={membership.role}><KitchenPage /></Guard>} />
+        <Route path="qr-meja" element={<Guard path="/qr-meja" role={membership.role}><QrTablesPage /></Guard>} />
+        <Route path="shift" element={<Guard path="/shift" role={membership.role}><ShiftPage /></Guard>} />
+        <Route path="laba" element={<Guard path="/laba" role={membership.role}><ProfitPage /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

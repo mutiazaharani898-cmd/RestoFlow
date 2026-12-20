@@ -20,21 +20,20 @@ import { supabase } from '../../lib/supabase'
 import type { Membership } from '../auth/useMembership'
 import InstallButton from '../pwa/InstallButton'
 import { DEVELOPER } from '../../lib/developer'
-
-const allRoles = ['owner', 'manager', 'cashier', 'kitchen']
+import { canOpen } from '../../lib/access'
 
 const links = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true, roles: allRoles },
-  { to: '/kasir', label: 'Kasir', icon: ShoppingCart, end: false, roles: ['owner', 'manager', 'cashier'] },
-  { to: '/shift', label: 'Shift', icon: Wallet, end: false, roles: ['owner', 'manager', 'cashier'] },
-  { to: '/laba', label: 'Laba', icon: TrendingUp, end: false, roles: ['owner', 'manager'] },
-  { to: '/dapur', label: 'Dapur', icon: ChefHat, end: false, roles: ['owner', 'manager', 'kitchen'] },
-  { to: '/pesanan', label: 'Pesanan', icon: ReceiptText, end: false, roles: allRoles },
-  { to: '/menu', label: 'Menu', icon: UtensilsCrossed, end: false, roles: allRoles },
-  { to: '/inventori', label: 'Inventori', icon: Boxes, end: false, roles: ['owner', 'manager'] },
-  { to: '/qr-meja', label: 'QR Meja', icon: QrCode, end: false, roles: ['owner', 'manager'] },
-  { to: '/staf', label: 'Staf', icon: Users, end: false, roles: ['owner', 'manager'] },
-  { to: '/pengaturan', label: 'Pengaturan', icon: Settings, end: false, roles: ['owner', 'manager'] },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/kasir', label: 'Kasir', icon: ShoppingCart, end: false },
+  { to: '/shift', label: 'Shift', icon: Wallet, end: false },
+  { to: '/laba', label: 'Laba', icon: TrendingUp, end: false },
+  { to: '/dapur', label: 'Dapur', icon: ChefHat, end: false },
+  { to: '/pesanan', label: 'Pesanan', icon: ReceiptText, end: false },
+  { to: '/menu', label: 'Menu', icon: UtensilsCrossed, end: false },
+  { to: '/inventori', label: 'Inventori', icon: Boxes, end: false },
+  { to: '/qr-meja', label: 'QR Meja', icon: QrCode, end: false },
+  { to: '/staf', label: 'Staf', icon: Users, end: false },
+  { to: '/pengaturan', label: 'Pengaturan', icon: Settings, end: false },
 ]
 const soon: { label: string; icon: typeof Boxes }[] = []
 
@@ -67,7 +66,7 @@ export default function AppLayout({ membership }: { membership: Membership }) {
         </div>
         <nav className="flex-1 space-y-1">
           {links
-            .filter((l) => l.roles.includes(membership.role))
+            .filter((l) => canOpen(l.to, membership.role))
             .map(({ to, label, icon: Icon, end }) => (
               <NavLink
                 key={to}
