@@ -147,7 +147,7 @@ export default function MenuPage() {
         <p className="mb-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[240px_1fr]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr]">
         <section className="self-start rounded-xl bg-white p-4 ring-1 ring-pink-baby-200">
           <h2 className="mb-3 text-sm font-semibold text-burgundy-700">Kategori</h2>
           <div className="space-y-1">
@@ -234,7 +234,7 @@ export default function MenuPage() {
             </form>
           )}
 
-          <div className="overflow-hidden rounded-xl bg-white ring-1 ring-pink-baby-200">
+          <div className="overflow-x-auto rounded-xl bg-white ring-1 ring-pink-baby-200">
             <table className="w-full text-sm">
               <thead className="bg-pink-baby-200/60 text-left text-burgundy-700">
                 <tr>

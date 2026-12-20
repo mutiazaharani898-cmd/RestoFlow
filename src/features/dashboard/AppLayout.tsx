@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import {
   LayoutDashboard,
@@ -12,9 +13,12 @@ import {
   Wallet,
   TrendingUp,
   LogOut,
+  Menu,
+  X,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import type { Membership } from '../auth/useMembership'
+import InstallButton from '../pwa/InstallButton'
 
 const allRoles = ['owner', 'manager', 'cashier', 'kitchen']
 
@@ -34,10 +38,32 @@ const links = [
 const soon: { label: string; icon: typeof Boxes }[] = []
 
 export default function AppLayout({ membership }: { membership: Membership }) {
+  // Di layar kecil (HP) menu samping disembunyikan dan dibuka lewat tombol menu.
+  const [open, setOpen] = useState(false)
   return (
-    <div className="flex min-h-screen">
-      <aside className="flex w-60 shrink-0 flex-col bg-burgundy-700 p-4 text-white">
-        <div className="mb-8 px-2 text-xl font-semibold">RestoFlow</div>
+    <div className="flex min-h-screen flex-col md:flex-row">
+      <header className="sticky top-0 z-30 flex items-center gap-3 bg-burgundy-700 px-4 py-3 text-white md:hidden">
+        <button aria-label="Buka menu" onClick={() => setOpen(true)} className="-ml-1 rounded-lg p-1.5 hover:bg-white/10">
+          <Menu size={22} />
+        </button>
+        <span className="text-lg font-semibold">RestoFlow</span>
+      </header>
+      {open && (
+        <div
+          data-testid="drawer-backdrop"
+          className="fixed inset-0 z-30 bg-black/40 md:hidden"
+          onClick={() => setOpen(false)}
+        />
+      )}
+      <aside
+        className={`${open ? 'flex' : 'hidden'} fixed inset-y-0 left-0 z-40 w-64 flex-col overflow-y-auto bg-burgundy-700 p-4 text-white md:static md:flex md:w-60 md:shrink-0 md:overflow-visible`}
+      >
+        <div className="mb-8 flex items-center justify-between px-2">
+          <span className="text-xl font-semibold">RestoFlow</span>
+          <button aria-label="Sembunyikan menu" onClick={() => setOpen(false)} className="rounded-lg p-1 hover:bg-white/10 md:hidden">
+            <X size={20} />
+          </button>
+        </div>
         <nav className="flex-1 space-y-1">
           {links
             .filter((l) => l.roles.includes(membership.role))
@@ -46,6 +72,7 @@ export default function AppLayout({ membership }: { membership: Membership }) {
                 key={to}
                 to={to}
                 end={end}
+                onClick={() => setOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-lg px-3 py-2 text-sm ${
                     isActive ? 'bg-white/15' : 'text-white/80 hover:bg-white/10'
@@ -65,6 +92,7 @@ export default function AppLayout({ membership }: { membership: Membership }) {
             </div>
           ))}
         </nav>
+        <InstallButton />
         <button
           onClick={() => supabase.auth.signOut()}
           className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-white/80 hover:bg-white/10"
@@ -72,7 +100,7 @@ export default function AppLayout({ membership }: { membership: Membership }) {
           <LogOut size={18} strokeWidth={1.75} /> Keluar
         </button>
       </aside>
-      <main className="min-w-0 flex-1 p-8">
+      <main className="min-w-0 flex-1 p-4 md:p-8">
         <Outlet context={membership} />
       </main>
     </div>
